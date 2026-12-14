@@ -1,0 +1,137 @@
+{
+  "$schema": "https://raw.githubusercontent.com/x402bazaar/bazaar-registry/main/schemas/resource.json",
+  "x402": {
+    "version": 2,
+    "network": "eip155:8453",
+    "scheme": "exact",
+    "asset": "USDC",
+    "facilitator": "https://api.cdp.coinbase.com/platform/v2/x402"
+  },
+  "resource": {
+    "name": "Person Enrichment Lane",
+    "description": "FREE public-source person intelligence: given a name+city (or GitHub handle, or email), returns a verified public-data picture — GitHub profile (repos, followers, bio, socials), npm/PyPI packages, OpenCorporates directorships, and web-profile aggregation. All upstream sources are FREE — no API keys, no paid data subscriptions. You pay $0.18/person ($0.15/github-handle) for the assembly + verification, not the data itself.",
+    "provider": "HMS LLC",
+    "homepage": "https://person-enrich-lane.ares-hms.workers.dev",
+    "icon": "https://person-enrich-lane.ares-hms.workers.dev/icon.png",
+    "contact": {
+      "name": "HMS LLC",
+      "email": "ares.hms@icloud.com"
+    },
+    "tags": [
+      "person-enrichment",
+      "osint",
+      "github",
+      "npm",
+      "pypi",
+      "public-records",
+      "opencorporates",
+      "social-profiles",
+      "free-sources"
+    ]
+  },
+  "endpoints": [
+    {
+      "path": "/v1/enrich?name=&city=",
+      "price": 0.18,
+      "price_currency": "USDC",
+      "method": "GET",
+      "description": "Full person enrichment from public sources by name+city. Returns GitHub profile, npm/PyPI packages, OpenCorporates records, and web-profile discovery.",
+      "input": {
+        "type": "http",
+        "method": "GET",
+        "queryParams": {
+          "name": "Full name (first and last), e.g. \"John Smith\"",
+          "city": "City of residence, e.g. \"Columbus, OH\""
+        }
+      },
+      "output": {
+        "type": "json",
+        "example": {
+          "query": { "name": "John Smith", "city": "Columbus, OH" },
+          "github": [{
+            "login": "johnsmith",
+            "name": "John Smith",
+            "public_repos": 42,
+            "followers": 15,
+            "bio": "Software developer in Columbus"
+          }],
+          "npm": { "packages": [{ "name": "my-package" }] },
+          "web_profiles": [{ "source": "opencorporates", "count": 3 }],
+          "enrichment_completeness": 0.75,
+          "upstream_cost_estimate": 0.00
+        }
+      }
+    },
+    {
+      "path": "/v1/enrich/by-github?handle=",
+      "price": 0.15,
+      "price_currency": "USDC",
+      "method": "GET",
+      "description": "GitHub-focused enrichment: profile details, repos (with stars/language/topics), social accounts. For agents that already know the GitHub handle.",
+      "input": {
+        "type": "http",
+        "method": "GET",
+        "queryParams": {
+          "handle": "GitHub username, e.g. \"octocat\""
+        }
+      },
+      "output": {
+        "type": "json",
+        "example": {
+          "query": { "handle": "octocat" },
+          "profile": {
+            "login": "octocat",
+            "name": "The Octocat",
+            "public_repos": 8,
+            "followers": 5000
+          },
+          "repos": [{ "name": "hello-world", "stars": 2500, "language": "JavaScript" }]
+        }
+      }
+    },
+    {
+      "path": "/v1/enrich/by-email?email=",
+      "price": 0.18,
+      "price_currency": "USDC",
+      "method": "GET",
+      "description": "Email-focused enrichment: GitHub commit search (matches author-email), npm packages by email, GitHub profiles by email. For agents that have an email address.",
+      "input": {
+        "type": "http",
+        "method": "GET",
+        "queryParams": {
+          "email": "Email address, e.g. \"john@example.com\""
+        }
+      },
+      "output": {
+        "type": "json",
+        "example": {
+          "query": { "email": "john@example.com" },
+          "github_hints": { "possible_logins": ["johnsmith"] },
+          "sources_used": ["github-email", "github-commits", "npm"]
+        }
+      }
+    }
+  ],
+  "pricing": {
+    "model": "per-call",
+    "currency": "USDC",
+    "min_price": 0.15,
+    "max_price": 0.18,
+    "comparables": {
+      "batchdata": { "price": 0.08, "note": "Paid API, richer data (phone/address/property)" },
+      "x402_company_enrichment": { "price": 0.02, "note": "Different domain (company vs person)" },
+      "hms_existing_person_enrich": { "price": 0.15, "note": "Existing person-enrich on storefront — uses BatchData (paid)" }
+    }
+  },
+  "honesty_notes": {
+    "upstream_cost": "All sources are FREE public APIs. Cost is purely for assembly/verification work.",
+    "rate_limits": "GitHub: 60 req/hr unauthenticated (5000 with GH_TOKEN). OpenCorporates: ~1 req/sec free tier.",
+    "no_linkedin": "LinkedIn is NOT a data source — it blocks all headless scraping.",
+    "coverage_gaps": "PyPI has no person-search API. npm requires maintainer name match. GitHub search may return false positives for common names.",
+    "live_test_available": "Coverage endpoint is free: /v1/coverage"
+  },
+  "evidence": {
+    "market_demand": "OneShot person-lookup = 9,957 calls / 2 payers / 30d on Bazaar.",
+    "competitive_position": "Only FREE-source enrichment on x402. Cheaper-than-paid alternatives exist ($0.02-0.08 BatchData) but this lane competes on zero upstream cost and source transparency."
+  }
+}
