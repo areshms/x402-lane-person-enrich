@@ -14,5 +14,5 @@ An agent building a prospect, outreach, or research flow needs public signal abo
 ## PRICE DECISION (recorded)
 $0.15/$0.18 premium vs the $0.02 comp median is justified by real-data assembly (multiple free sources joined per call) — recorded per the playbook rule. If 2nd-payer volume stalls, the by-github entry price drops first (recorded in ledger before redeploy).
 
-## KNOWN GAP (fixer queued)
-Paid responses historically lacked the `PAYMENT-RESPONSE` settlement-proof header (4/4 settles txid-null) — challenge/price/verification all correct, CDP settle succeeds; instrumented `wrangler tail` diagnosis queued (single-child rule: after the TikTok push).
+## KNOWN GAP — RESOLVED (2026-12-14, ~21:00 ET)
+Root cause found & fixed: x402 v2 clients echo the challenge's `payment-identifier` extension DECLARATION back whole (an object), so every caller shared one KV idempotency entry (`pid_[object Object]`) — distinct requests 409'd and repeats replayed the first (pre-fix, receipt-less) response. Fixes shipped: string-only `pidFromPayload`, stored receipt now built from the settle result, stale keys deleted, plus a `GH_TOKEN` secret lifting the GitHub rate cap (60/hr → 5000/hr, real profiles instead of error bodies). Verified live: fresh paid 200 returns `PAYMENT-RESPONSE` + `X-PE-DEBUG: sr:success:true` + real enriched profile (e.g. torvalds). Bazaar indexing re-crawl triggered by the settle; monitored.
