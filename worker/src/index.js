@@ -206,7 +206,10 @@ function requestFingerprint(requestUrl, endpoint, amount, network) {
 
 function pidFromPayload(payload) {
   if (!payload || !payload.extensions) return null;
-  return payload.extensions['payment-identifier'] || null;
+  const v = payload.extensions['payment-identifier'];
+  // v2 clients echo extension declarations back whole; accept only real string UUIDs.
+  if (typeof v === 'string' && v.length > 0 && v.length < 128 && v !== '[object Object]') return v;
+  return null;
 }
 
 const SVM_KINDS_TTL_MS = 10 * 60 * 1000;
@@ -469,7 +472,7 @@ async function checkPayment(request, endpoint, requestUrl, env) {
           fp: pidFp, tx: (settleResult.transaction && (settleResult.transaction.transaction || settleResult.transaction)) || null,
           network: settleResult.network || null,
           payer: payerAddr || null,
-          payment_response: settleResp.headers.get('PAYMENT-RESPONSE') || settleResp.headers.get('payment-response') || null,
+          payment_response: b64Encode(JSON.stringify(settleResult)),
           stored_at: new Date().toISOString(),
         }));
       }
@@ -1093,6 +1096,9 @@ export default {
     }
 
     const payload = await dataPromise;
-    return withPaymentHeaders(jsonResponse(payload, 200), gate.settleResponse, gate.x402Outcome);
+    var _dbg = 'sr:' + (gate.settleResponse ? (gate.settleResponse.success ? 'success:true' : 'success:false') : 'NULL');
+    var _resp = withPaymentHeaders(jsonResponse(payload, 200), gate.settleResponse, gate.x402Outcome);
+    _resp.headers.set('X-PE-DEBUG', _dbg.slice(0, 150));
+    return _resp;
   },
 };
